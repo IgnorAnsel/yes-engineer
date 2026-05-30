@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#1a1a2e">
+  <meta name="color-scheme" content="dark">
+  <title>Claude Remote</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="/modules/xterm/css/xterm.css">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: #0d0d0d;
+      color: #e0e0e0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    /* Allow selection in terminal */
+    #terminal {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      height: 100dvh;
+      max-width: 100vw;
+    }
+
+    /* --- Status bar --- */
+    #status-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      height: 28px;
+      min-height: 28px;
+      background: #1a1a2e;
+      border-bottom: 1px solid #2a2a4a;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      transition: background 0.3s;
+    }
+
+    .status-dot.connected {
+      background: #00ff88;
+      box-shadow: 0 0 6px #00ff88;
+    }
+
+    .status-dot.connecting {
+      background: #ffd93d;
+      box-shadow: 0 0 6px #ffd93d;
+      animation: pulse 0.8s ease-in-out infinite;
+    }
+
+    .status-dot.disconnected {
+      background: #ff6b6b;
+    }
+
+    .status-dot.error {
+      background: #ff6b6b;
+      box-shadow: 0 0 6px #ff6b6b;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    #status-text {
+      color: #999;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    /* --- Terminal --- */
+    #terminal-container {
+      flex: 1;
+      overflow: hidden;
+      padding: 2px;
+      background: #0d0d0d;
+      min-height: 0;
+    }
+
+    #terminal {
+      height: 100%;
+      width: 100%;
+    }
+
+    /* Override xterm default padding */
+    .xterm-viewport {
+      scrollbar-width: thin;
+      scrollbar-color: #333 #0d0d0d;
+    }
+
+    .xterm-viewport::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .xterm-viewport::-webkit-scrollbar-track {
+      background: #0d0d0d;
+    }
+
+    .xterm-viewport::-webkit-scrollbar-thumb {
+      background: #333;
+      border-radius: 2px;
+    }
+
+    /* --- Quick controls --- */
+    #quick-panel {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px;
+      padding: 7px 8px;
+      flex-shrink: 0;
+      background: #12121f;
+      border-top: 1px solid #2a2a4a;
+      align-items: center;
+    }
+
+    .quick-group {
+      display: flex;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .quick-group.actions {
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .quick-group.actions::-webkit-scrollbar {
+      display: none;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 34px);
+      grid-template-rows: repeat(2, 30px);
+      gap: 4px;
+    }
+
+    .quick-grid button[data-send="UP"] {
+      grid-column: 2;
+    }
+
+    .quick-grid button[data-send="LEFT"] {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .quick-grid button[data-send="DOWN"] {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    .quick-grid button[data-send="RIGHT"] {
+      grid-column: 3;
+      grid-row: 2;
+    }
+
+    #quick-panel button {
+      height: 32px;
+      min-width: 34px;
+      padding: 0 10px;
+      border: 1px solid #333366;
+      border-radius: 6px;
+      background: #1a1a2e;
+      color: #e0e0e0;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      touch-action: manipulation;
+    }
+
+    #quick-panel button:active {
+      background: #333366;
+      border-color: #6c63ff;
+      transform: scale(0.95);
+    }
+
+    #quick-panel button.accent {
+      border-color: #00ff88;
+      color: #00ff88;
+    }
+
+    #quick-panel button.danger {
+      border-color: #ff6b6b;
+      color: #ff6b6b;
+    }
+
+    #quick-panel button.control {
+      color: #ffd93d;
+      border-color: #665c22;
+    }
+
+    /* --- Input bar --- */
+    #input-bar {
+      display: flex;
+      gap: 6px;
+      padding: 6px 8px;
+      padding-bottom: max(6px, env(safe-area-inset-bottom));
+      background: #12121f;
+      border-top: 1px solid #2a2a4a;
+      flex-shrink: 0;
+    }
+
+    #text-input {
+      flex: 1;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid #333366;
+      border-radius: 8px;
+      background: #1a1a2e;
+      color: #e0e0e0;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+      -webkit-user-select: text;
+      user-select: text;
+      min-width: 0;
+    }
+
+    #text-input:focus {
+      border-color: #6c63ff;
+    }
+
+    #text-input::placeholder {
+      color: #555;
+    }
+
+    #send-btn {
+      height: 36px;
+      width: 52px;
+      padding: 0;
+      border: none;
+      border-radius: 8px;
+      background: #6c63ff;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, transform 0.1s;
+      touch-action: manipulation;
+    }
+
+    #send-btn:active {
+      background: #5a52d5;
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="status-bar">
+      <span class="status-dot disconnected"></span>
+      <span id="status-text">Disconnected</span>
+      <span id="debug-line" style="flex:1;text-align:right;font-size:10px;color:#555;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;"></span>
+    </div>
+    <div id="terminal-container">
+      <div id="terminal"></div>
+    </div>
+    <div id="quick-panel">
+      <div class="quick-grid" aria-label="Arrow keys">
+        <button data-send="UP" title="Up">&#9650;</button>
+        <button data-send="LEFT" title="Left">&#9664;</button>
+        <button data-send="DOWN" title="Down">&#9660;</button>
+        <button data-send="RIGHT" title="Right">&#9654;</button>
+      </div>
+      <div class="quick-group actions">
+        <button data-send="1">1</button>
+        <button data-send="2">2</button>
+        <button data-send="3">3</button>
+        <button data-send="y" class="accent">y</button>
+        <button data-send="n" class="danger">n</button>
+        <button data-send="yes" class="accent">yes</button>
+        <button data-send="no" class="danger">no</button>
+        <button data-send="allow" class="accent">allow</button>
+        <button data-send="deny" class="danger">deny</button>
+      </div>
+      <div class="quick-group">
+        <button data-send="ENTER" class="control" title="Enter">&#x23CE;</button>
+        <button data-send="TAB" class="control" title="Tab">Tab</button>
+        <button data-send="ESC" class="control" title="Escape">Esc</button>
+        <button data-send="CTRL_C" class="danger" title="Ctrl+C">C-c</button>
+      </div>
+    </div>
+    <div id="input-bar">
+      <input type="text" id="text-input" placeholder="Type here…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="send">
+      <button id="send-btn">&gt;</button>
+    </div>
+  </div>
+
+  <script src="/modules/xterm/lib/xterm.js"></script>
+  <script src="/modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+  <script src="/modules/@xterm/addon-web-links/lib/addon-web-links.js"></script>
+  <script src="app.js?v=6"></script>
+</body>
+</html>

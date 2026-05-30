@@ -1,0 +1,29 @@
+{
+  "name": "claude-remote-yes",
+  "version": "1.0.0",
+  "description": "Mobile terminal for Claude Code - monitor and authorize from your phone",
+  "main": "server.js",
+  "bin": {
+    "claude-remote-yes": "bin/claude-remote-yes.js"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "postinstall": "node scripts/install-claude-command.js"
+  },
+  "keywords": [
+    "claude-code",
+    "terminal",
+    "remote",
+    "mobile"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-web-links": "^0.12.0",
+    "express": "^4.21.0",
+    "node-pty": "^1.0.0",
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.0",
+    "xterm": "^5.3.0"
+  }
+}

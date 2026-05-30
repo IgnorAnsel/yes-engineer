@@ -1,0 +1,10 @@
+{
+  "name": "Claude Remote",
+  "short_name": "ClaudeRemote",
+  "description": "Mobile terminal for Claude Code — monitor and authorize from your phone",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#1a1a2e",
+  "background_color": "#0d0d0d"
+}

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Test</title>
+<style>body{background:#111;color:#eee;font:14px monospace;padding:16px}.ok{color:#0f0}.fail{color:#f00}</style>
+</head>
+<body>
+<h2>Diagnostics</h2>
+<div id="log"></div>
+
+<!-- Load the same scripts as index.html -->
+<script src="/modules/xterm/lib/xterm.js"></script>
+<script src="/modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+<script src="/modules/@xterm/addon-web-links/lib/addon-web-links.js"></script>
+
+<script>
+var el = document.getElementById('log');
+function log(msg, cls) {
+  var d = document.createElement('div');
+  d.className = cls || '';
+  d.textContent = msg;
+  el.appendChild(d);
+}
+function check(name, obj) {
+  if (typeof obj !== 'undefined') { log('[OK] ' + name + ' = ' + typeof obj, 'ok'); return true; }
+  else { log('[FAIL] ' + name + ' is undefined', 'fail'); return false; }
+}
+
+log('Scripts loaded, checking globals...');
+check('Terminal', window.Terminal);
+check('FitAddon', window.FitAddon);
+check('WebLinksAddon', window.WebLinksAddon);
+
+if (window.FitAddon) {
+  check('FitAddon.FitAddon', window.FitAddon.FitAddon);
+  try {
+    var f = new window.FitAddon.FitAddon();
+    log('[OK] new FitAddon.FitAddon() works', 'ok');
+  } catch(e) { log('[FAIL] ' + e.message, 'fail'); }
+}
+if (window.WebLinksAddon) {
+  check('WebLinksAddon.WebLinksAddon', window.WebLinksAddon.WebLinksAddon);
+}
+
+if (window.Terminal) {
+  try {
+    var t = new window.Terminal();
+    log('[OK] new Terminal() works, v' + (t._core ? '5' : '?'), 'ok');
+    t.dispose();
+  } catch(e) { log('[FAIL] Terminal: ' + e.message, 'fail'); }
+}
+
+// WebSocket test
+log('---');
+try {
+  var ws = new WebSocket('ws://' + location.host);
+  ws.onopen = function() { log('[OK] WebSocket connected!', 'ok'); ws.close(); };
+  ws.onerror = function() { log('[FAIL] WebSocket error', 'fail'); };
+  ws.onclose = function(ev) { log('Closed code=' + ev.code); };
+} catch(e) { log('[FAIL] WebSocket: ' + e.message, 'fail'); }
+</script>
+</body>
+</html>
